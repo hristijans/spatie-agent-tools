@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hristijans\SpatieAgentTools\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Spatie\Permission\Models\Permission;
@@ -37,24 +38,23 @@ class QueryPermissionsTool implements Tool
 
     public function handle(Request $request): Stringable|string
     {
-        return match ($request['action']) {
-            'list_roles' => $this->listRoles($request),
-            'list_permissions' => $this->listPermissions($request),
-            'role_permissions' => $this->rolePermissions($request),
-            'permission_roles' => $this->permissionRoles($request),
-            'user_permissions' => $this->userPermissions($request),
+        $data = $request->toArray();
+
+        return match (Arr::get($data, 'action')) {
+            'list_roles' => $this->listRoles($data),
+            'list_permissions' => $this->listPermissions($data),
+            'role_permissions' => $this->rolePermissions($data),
+            'permission_roles' => $this->permissionRoles($data),
+            'user_permissions' => $this->userPermissions($data),
         };
     }
 
-    private function listRoles(Request $request): string
+    private function listRoles(array $data): string
     {
-        $query = Role::query();
-
-        if ($request['guard_name'] ?? null) {
-            $query->where('guard_name', $request['guard_name']);
-        }
-
-        $roles = $query->with('permissions')->get();
+        $roles = Role::query()
+            ->when(Arr::get($data, 'guard_name'), fn ($query, $guardName) => $query->where('guard_name', $guardName))
+            ->with('permissions')
+            ->get();
 
         return $roles->map(fn (Role $role): array => [
             'id' => $role->id,
@@ -64,15 +64,11 @@ class QueryPermissionsTool implements Tool
         ])->toJson(JSON_PRETTY_PRINT);
     }
 
-    private function listPermissions(Request $request): string
+    private function listPermissions(array $data): string
     {
-        $query = Permission::query();
-
-        if ($request['guard_name'] ?? null) {
-            $query->where('guard_name', $request['guard_name']);
-        }
-
-        $permissions = $query->get();
+        $permissions = Permission::query()
+            ->when(Arr::get($data, 'guard_name'), fn ($query, $guardName) => $query->where('guard_name', $guardName))
+            ->get();
 
         return $permissions->map(fn (Permission $permission): array => [
             'id' => $permission->id,
@@ -81,9 +77,9 @@ class QueryPermissionsTool implements Tool
         ])->toJson(JSON_PRETTY_PRINT);
     }
 
-    private function rolePermissions(Request $request): string
+    private function rolePermissions(array $data): string
     {
-        $role = Role::findByName($request['role'], $request['guard_name'] ?? null);
+        $role = Role::findByName(Arr::get($data, 'role'), Arr::get($data, 'guard_name'));
 
         return json_encode([
             'role' => $role->name,
@@ -92,9 +88,9 @@ class QueryPermissionsTool implements Tool
         ], JSON_PRETTY_PRINT);
     }
 
-    private function permissionRoles(Request $request): string
+    private function permissionRoles(array $data): string
     {
-        $permission = Permission::findByName($request['permission'], $request['guard_name'] ?? null);
+        $permission = Permission::findByName(Arr::get($data, 'permission'), Arr::get($data, 'guard_name'));
 
         return json_encode([
             'permission' => $permission->name,
@@ -103,10 +99,10 @@ class QueryPermissionsTool implements Tool
         ], JSON_PRETTY_PRINT);
     }
 
-    private function userPermissions(Request $request): string
+    private function userPermissions(array $data): string
     {
         $userClass = config('permission.models.user', config('auth.providers.users.model'));
-        $user = $userClass::findOrFail($request['user_id']);
+        $user = $userClass::findOrFail(Arr::get($data, 'user_id'));
 
         return json_encode([
             'user_id' => $user->getKey(),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hristijans\SpatieAgentTools\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -42,47 +43,20 @@ class QueryMediaLibraryTool implements Tool
 
     public function handle(Request $request): Stringable|string
     {
-        $query = Media::query();
+        $data = $request->toArray();
 
-        if ($request['model_type'] ?? null) {
-            $query->where('model_type', $request['model_type']);
-        }
-
-        if ($request['model_id'] ?? null) {
-            $query->where('model_id', $request['model_id']);
-        }
-
-        if ($request['collection_name'] ?? null) {
-            $query->where('collection_name', $request['collection_name']);
-        }
-
-        if ($request['mime_type'] ?? null) {
-            $query->where('mime_type', 'like', $request['mime_type'] . '%');
-        }
-
-        if ($request['disk'] ?? null) {
-            $query->where('disk', $request['disk']);
-        }
-
-        if ($request['file_name'] ?? null) {
-            $query->where('file_name', 'like', '%' . $request['file_name'] . '%');
-        }
-
-        if ($request['from'] ?? null) {
-            $query->where('created_at', '>=', $request['from']);
-        }
-
-        if ($request['to'] ?? null) {
-            $query->where('created_at', '<=', $request['to'] . ' 23:59:59');
-        }
-
-        $orderBy = $request['order_by'] ?? 'created_at';
-        $orderDirection = $request['order_direction'] ?? 'desc';
-        $query->orderBy($orderBy, $orderDirection);
-
-        $limit = $request['limit'] ?? 25;
-
-        $media = $query->limit($limit)->get();
+        $media = Media::query()
+            ->when(Arr::get($data, 'model_type'), fn ($query, $modelType) => $query->where('model_type', $modelType))
+            ->when(Arr::get($data, 'model_id'), fn ($query, $modelId) => $query->where('model_id', $modelId))
+            ->when(Arr::get($data, 'collection_name'), fn ($query, $collection) => $query->where('collection_name', $collection))
+            ->when(Arr::get($data, 'mime_type'), fn ($query, $mimeType) => $query->where('mime_type', 'like', $mimeType . '%'))
+            ->when(Arr::get($data, 'disk'), fn ($query, $disk) => $query->where('disk', $disk))
+            ->when(Arr::get($data, 'file_name'), fn ($query, $fileName) => $query->where('file_name', 'like', '%' . $fileName . '%'))
+            ->when(Arr::get($data, 'from'), fn ($query, $from) => $query->where('created_at', '>=', $from))
+            ->when(Arr::get($data, 'to'), fn ($query, $to) => $query->where('created_at', '<=', $to . ' 23:59:59'))
+            ->orderBy(Arr::get($data, 'order_by', 'created_at'), Arr::get($data, 'order_direction', 'desc'))
+            ->limit(Arr::get($data, 'limit', 25))
+            ->get();
 
         return $media->map(fn (Media $item): array => [
             'id' => $item->id,

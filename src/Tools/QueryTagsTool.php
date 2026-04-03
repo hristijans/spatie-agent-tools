@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Hristijans\SpatieAgentTools\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Spatie\Tags\Tag;
@@ -38,45 +39,36 @@ class QueryTagsTool implements Tool
 
     public function handle(Request $request): Stringable|string
     {
-        return match ($request['action']) {
-            'list_tags' => $this->listTags($request),
-            'search_tags' => $this->searchTags($request),
+        $data = $request->toArray();
+
+        return match (Arr::get($data, 'action')) {
+            'list_tags' => $this->listTags($data),
+            'search_tags' => $this->searchTags($data),
             'list_types' => $this->listTypes(),
-            'model_tags' => $this->modelTags($request),
-            'tagged_models' => $this->taggedModels($request),
+            'model_tags' => $this->modelTags($data),
+            'tagged_models' => $this->taggedModels($data),
         };
     }
 
-    private function listTags(Request $request): string
+    private function listTags(array $data): string
     {
-        $query = Tag::query()->ordered();
-
-        if ($request['type'] ?? null) {
-            $query->withType($request['type']);
-        }
-
-        $limit = $request['limit'] ?? 25;
-
-        $tags = $query->limit($limit)->get();
+        $tags = Tag::query()
+            ->ordered()
+            ->when(Arr::get($data, 'type'), fn ($query, $type) => $query->withType($type))
+            ->limit(Arr::get($data, 'limit', 25))
+            ->get();
 
         return $this->formatTags($tags);
     }
 
-    private function searchTags(Request $request): string
+    private function searchTags(array $data): string
     {
-        $query = Tag::query()->ordered();
-
-        if ($request['search'] ?? null) {
-            $query->containing($request['search']);
-        }
-
-        if ($request['type'] ?? null) {
-            $query->withType($request['type']);
-        }
-
-        $limit = $request['limit'] ?? 25;
-
-        $tags = $query->limit($limit)->get();
+        $tags = Tag::query()
+            ->ordered()
+            ->when(Arr::get($data, 'search'), fn ($query, $search) => $query->containing($search))
+            ->when(Arr::get($data, 'type'), fn ($query, $type) => $query->withType($type))
+            ->limit(Arr::get($data, 'limit', 25))
+            ->get();
 
         return $this->formatTags($tags);
     }
@@ -94,33 +86,27 @@ class QueryTagsTool implements Tool
         return json_encode($types, JSON_PRETTY_PRINT);
     }
 
-    private function modelTags(Request $request): string
+    private function modelTags(array $data): string
     {
-        $modelClass = $request['model_type'];
-        $model = $modelClass::findOrFail($request['model_id']);
+        $modelClass = Arr::get($data, 'model_type');
+        $model = $modelClass::findOrFail(Arr::get($data, 'model_id'));
 
-        $tags = $model->tags;
-
-        if ($request['type'] ?? null) {
-            $tags = $tags->where('type', $request['type']);
-        }
+        $tags = $model->tags
+            ->when(Arr::get($data, 'type'), fn ($tags, $type) => $tags->where('type', $type));
 
         return $this->formatTags($tags);
     }
 
-    private function taggedModels(Request $request): string
+    private function taggedModels(array $data): string
     {
-        $modelClass = $request['model_type'];
-        $tag = Tag::findFromString($request['tag_name'], $request['type'] ?? null);
+        $tag = Tag::findFromString(Arr::get($data, 'tag_name'), Arr::get($data, 'type'));
 
         if (! $tag) {
             return json_encode([], JSON_PRETTY_PRINT);
         }
 
-        $limit = $request['limit'] ?? 25;
-
-        $models = $tag->morphedByMany($modelClass, 'taggable')
-            ->limit($limit)
+        $models = $tag->morphedByMany(Arr::get($data, 'model_type'), 'taggable')
+            ->limit(Arr::get($data, 'limit', 25))
             ->get();
 
         return $models->map(fn ($model): array => [
