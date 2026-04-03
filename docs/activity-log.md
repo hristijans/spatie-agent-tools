@@ -1,8 +1,12 @@
 # Activity Log Tool
 
-Gives your AI agent the ability to query and filter activity log entries recorded by [`spatie/laravel-activitylog`](https://github.com/spatie/laravel-activitylog).
+`QueryActivityLogTool` — gives your AI agent the ability to query and filter activity log entries recorded by [`spatie/laravel-activitylog`](https://github.com/spatie/laravel-activitylog).
+
+---
 
 ## Requirements
+
+This tool requires the `spatie/laravel-activitylog` package to be installed and configured in your application:
 
 ```bash
 composer require spatie/laravel-activitylog
@@ -11,6 +15,8 @@ composer require spatie/laravel-activitylog
 Follow the [spatie/laravel-activitylog installation guide](https://spatie.be/docs/laravel-activitylog/v4/installation-and-setup) to publish and run the migrations.
 
 ## Registration
+
+Add the tool to your agent's `tools()` method:
 
 ```php
 use Hristijans\SpatieAgentTools\Tools\QueryActivityLogTool;
@@ -25,32 +31,36 @@ public function tools(): iterable
 
 ## What the Agent Can Do
 
-Once registered, the agent can answer questions like:
+Once registered, the agent can answer natural language questions like:
 
 - "Show me the latest activity logs"
 - "What changes were made to orders today?"
 - "Show me all auth-related activity for user 5"
 - "What happened in the payment log between March 1st and March 15th?"
+- "Find all delete activities from last week"
+- "Who updated product 42?"
 
 ## Parameters
 
 All parameters are optional. When none are provided, the tool returns the 25 most recent activity log entries.
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `log_name` | `string` | Filter by log name (e.g. `"default"`, `"auth"`, `"payment"`). |
-| `causer_type` | `string` | Filter by the model class that caused the activity (e.g. `"App\Models\User"`). |
-| `causer_id` | `integer` | Filter by the ID of the causer model. |
-| `subject_type` | `string` | Filter by the model class the activity was performed on (e.g. `"App\Models\Order"`). |
-| `subject_id` | `integer` | Filter by the ID of the subject model. |
-| `description` | `string` | Partial match on the activity description text. |
-| `from` | `string` | Only return activities from this date onward (`Y-m-d` format). |
-| `to` | `string` | Only return activities up to and including this date (`Y-m-d` format). |
-| `limit` | `integer` | Maximum number of results (1–100). Defaults to `25`. |
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `log_name` | `string` | No | Filter by log name (e.g. `"default"`, `"auth"`, `"payment"`). |
+| `causer_type` | `string` | No | Filter by the model class that caused the activity (e.g. `"App\Models\User"`). |
+| `causer_id` | `integer` | No | Filter by the ID of the causer model. |
+| `subject_type` | `string` | No | Filter by the model class the activity was performed on (e.g. `"App\Models\Order"`). |
+| `subject_id` | `integer` | No | Filter by the ID of the subject model. |
+| `description` | `string` | No | Partial match on the activity description text. |
+| `from` | `string` | No | Only return activities from this date onward (`Y-m-d` format). |
+| `to` | `string` | No | Only return activities up to and including this date (`Y-m-d` format). |
+| `limit` | `integer` | No | Maximum number of results (1–100). Defaults to `25`. |
 
 ## Response Format
 
-The tool returns a JSON array. Each entry contains:
+The tool returns a JSON array of activity entries, ordered by most recent first.
+
+### Example Response
 
 ```json
 [
@@ -73,25 +83,23 @@ The tool returns a JSON array. Each entry contains:
 ]
 ```
 
-| Field | Description |
-|-------|-------------|
-| `id` | The activity log entry ID. |
-| `log_name` | Which log channel this activity belongs to. |
-| `description` | The activity description (e.g. `"created"`, `"updated"`, `"deleted"`). |
-| `causer` | Who performed the action, formatted as `Type#ID`, or `null` if unknown. |
-| `subject` | What was acted upon, formatted as `Type#ID`, or `null` if not applicable. |
-| `properties` | Additional metadata. For model events, contains `old` and `attributes` keys showing what changed. |
-| `created_at` | ISO 8601 timestamp of when the activity occurred. |
+### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `integer` | The activity log entry ID. |
+| `log_name` | `string` | Which log channel this activity belongs to. |
+| `description` | `string` | The activity description (e.g. `"created"`, `"updated"`, `"deleted"`). |
+| `causer` | `string\|null` | Who performed the action, formatted as `Type#ID`, or `null` if unknown. |
+| `subject` | `string\|null` | What was acted upon, formatted as `Type#ID`, or `null` if not applicable. |
+| `properties` | `object` | Additional metadata. For model events, contains `old` and `attributes` keys showing what changed. |
+| `created_at` | `string` | ISO 8601 timestamp of when the activity occurred. |
 
 ## Examples
 
 ### Retrieve recent activity for a specific user
 
-```
-"Show me the last 10 activities caused by user 5"
-```
-
-The agent calls the tool with:
+> "Show me the last 10 activities caused by user 5"
 
 ```json
 {
@@ -103,11 +111,7 @@ The agent calls the tool with:
 
 ### Filter by log name and date range
 
-```
-"What happened in the auth log this week?"
-```
-
-The agent calls the tool with:
+> "What happened in the auth log this week?"
 
 ```json
 {
@@ -119,14 +123,35 @@ The agent calls the tool with:
 
 ### Search by description
 
-```
-"Find all delete activities"
-```
-
-The agent calls the tool with:
+> "Find all delete activities"
 
 ```json
 {
     "description": "deleted"
+}
+```
+
+### Track changes to a specific model
+
+> "Who changed order 42 and what did they change?"
+
+```json
+{
+    "subject_type": "App\\Models\\Order",
+    "subject_id": 42
+}
+```
+
+### Combine multiple filters
+
+> "Show me all updates made by admins in the payment log this month"
+
+```json
+{
+    "log_name": "payment",
+    "causer_type": "App\\Models\\User",
+    "description": "updated",
+    "from": "2026-04-01",
+    "to": "2026-04-30"
 }
 ```

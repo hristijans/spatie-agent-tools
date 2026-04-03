@@ -1,8 +1,12 @@
 # Laravel Permission Tool
 
-Gives your AI agent the ability to query roles and permissions managed by [`spatie/laravel-permission`](https://github.com/spatie/laravel-permission).
+`QueryPermissionsTool` — gives your AI agent the ability to query roles and permissions managed by [`spatie/laravel-permission`](https://github.com/spatie/laravel-permission).
+
+---
 
 ## Requirements
+
+This tool requires the `spatie/laravel-permission` package to be installed and configured in your application:
 
 ```bash
 composer require spatie/laravel-permission
@@ -11,6 +15,8 @@ composer require spatie/laravel-permission
 Follow the [spatie/laravel-permission installation guide](https://spatie.be/docs/laravel-permission/v6/installation-laravel) to publish and run the migrations.
 
 ## Registration
+
+Add the tool to your agent's `tools()` method:
 
 ```php
 use Hristijans\SpatieAgentTools\Tools\QueryPermissionsTool;
@@ -25,13 +31,14 @@ public function tools(): iterable
 
 ## What the Agent Can Do
 
-Once registered, the agent can answer questions like:
+Once registered, the agent can answer natural language questions like:
 
 - "List all roles in the system"
 - "What permissions does the admin role have?"
 - "Which roles can edit articles?"
 - "Show me all permissions for user 5"
 - "What are the API guard roles?"
+- "Does the writer role have delete access?"
 
 ## Parameters
 
@@ -47,7 +54,9 @@ Once registered, the agent can answer questions like:
 
 ### `list_roles`
 
-Returns all roles with their assigned permissions.
+Returns all roles with their assigned permissions. Optionally filtered by `guard_name`.
+
+#### Example Response
 
 ```json
 [
@@ -66,9 +75,22 @@ Returns all roles with their assigned permissions.
 ]
 ```
 
+#### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `integer` | The role ID. |
+| `name` | `string` | The role name. |
+| `guard_name` | `string` | The guard this role belongs to. |
+| `permissions` | `array` | List of permission names assigned to this role. |
+
+---
+
 ### `list_permissions`
 
-Returns all permissions in the system.
+Returns all permissions in the system. Optionally filtered by `guard_name`.
+
+#### Example Response
 
 ```json
 [
@@ -85,9 +107,21 @@ Returns all permissions in the system.
 ]
 ```
 
+#### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `integer` | The permission ID. |
+| `name` | `string` | The permission name. |
+| `guard_name` | `string` | The guard this permission belongs to. |
+
+---
+
 ### `role_permissions`
 
 Returns a single role and its permissions. Requires the `role` parameter.
+
+#### Example Response
 
 ```json
 {
@@ -97,9 +131,21 @@ Returns a single role and its permissions. Requires the `role` parameter.
 }
 ```
 
+#### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `role` | `string` | The role name. |
+| `guard_name` | `string` | The guard this role belongs to. |
+| `permissions` | `array` | List of permission names assigned to this role. |
+
+---
+
 ### `permission_roles`
 
 Returns a single permission and which roles have it. Requires the `permission` parameter.
+
+#### Example Response
 
 ```json
 {
@@ -109,9 +155,21 @@ Returns a single permission and which roles have it. Requires the `permission` p
 }
 ```
 
+#### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `permission` | `string` | The permission name. |
+| `guard_name` | `string` | The guard this permission belongs to. |
+| `roles` | `array` | List of role names that have this permission. |
+
+---
+
 ### `user_permissions`
 
 Returns a full breakdown of a user's roles and permissions. Requires the `user_id` parameter.
+
+#### Example Response
 
 ```json
 {
@@ -123,20 +181,31 @@ Returns a full breakdown of a user's roles and permissions. Requires the `user_i
 }
 ```
 
-The response separates:
-- **direct_permissions** — permissions assigned directly to the user.
-- **permissions_via_roles** — permissions inherited through the user's roles.
-- **all_permissions** — the combined set of both.
+#### Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `user_id` | `integer` | The user's ID. |
+| `roles` | `array` | List of role names assigned to this user. |
+| `direct_permissions` | `array` | Permissions assigned directly to the user (not through a role). |
+| `permissions_via_roles` | `array` | Permissions inherited through the user's roles. |
+| `all_permissions` | `array` | The combined set of direct and role-based permissions. |
 
 ## Examples
 
+### List all roles
+
+> "Show me all roles in the system"
+
+```json
+{
+    "action": "list_roles"
+}
+```
+
 ### List all roles scoped to the API guard
 
-```
-"Show me all API roles"
-```
-
-The agent calls the tool with:
+> "Show me all API roles"
 
 ```json
 {
@@ -147,11 +216,7 @@ The agent calls the tool with:
 
 ### Check what a role can do
 
-```
-"What can the editor role do?"
-```
-
-The agent calls the tool with:
+> "What can the editor role do?"
 
 ```json
 {
@@ -162,11 +227,7 @@ The agent calls the tool with:
 
 ### Find out who can delete articles
 
-```
-"Which roles have the delete articles permission?"
-```
-
-The agent calls the tool with:
+> "Which roles have the delete articles permission?"
 
 ```json
 {
@@ -177,11 +238,7 @@ The agent calls the tool with:
 
 ### Audit a specific user
 
-```
-"Show me all permissions for user 12"
-```
-
-The agent calls the tool with:
+> "Show me all permissions for user 12"
 
 ```json
 {

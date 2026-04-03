@@ -8,6 +8,7 @@ use Hristijans\SpatieAgentTools\SpatieAgentToolsServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Spatie\Activitylog\ActivitylogServiceProvider;
+use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 use Spatie\Permission\PermissionServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
@@ -18,6 +19,7 @@ abstract class TestCase extends OrchestraTestCase
     {
         return [
             ActivitylogServiceProvider::class,
+            MediaLibraryServiceProvider::class,
             PermissionServiceProvider::class,
             SpatieAgentToolsServiceProvider::class,
         ];
@@ -40,6 +42,11 @@ abstract class TestCase extends OrchestraTestCase
         $this->artisan('vendor:publish', [
             '--provider' => ActivitylogServiceProvider::class,
             '--tag' => 'activitylog-migrations',
+        ])->run();
+
+        $this->artisan('vendor:publish', [
+            '--provider' => MediaLibraryServiceProvider::class,
+            '--tag' => 'medialibrary-migrations',
         ])->run();
 
         $this->artisan('vendor:publish', [
