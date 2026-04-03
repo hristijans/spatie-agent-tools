@@ -6,15 +6,13 @@ namespace Hristijans\SpatieAgentTools\Tests\Feature;
 
 use Hristijans\SpatieAgentTools\Tests\TestCase;
 use Hristijans\SpatieAgentTools\Tools\QueryPermissionsTool;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Laravel\Ai\Tools\Request;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class QueryPermissionsToolTest extends TestCase
 {
-    use RefreshDatabase;
-
     private QueryPermissionsTool $tool;
 
     protected function setUp(): void
@@ -31,7 +29,7 @@ class QueryPermissionsToolTest extends TestCase
 
     public function test_it_defines_a_schema(): void
     {
-        $schema = $this->tool->schema(new \Illuminate\Support\JsonSchema);
+        $schema = $this->tool->schema(new JsonSchemaTypeFactory);
 
         $this->assertArrayHasKey('action', $schema);
         $this->assertArrayHasKey('role', $schema);

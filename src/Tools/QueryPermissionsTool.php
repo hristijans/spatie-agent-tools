@@ -24,7 +24,8 @@ class QueryPermissionsTool implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'action' => $schema->enum(['list_roles', 'list_permissions', 'role_permissions', 'permission_roles', 'user_permissions'])
+            'action' => $schema->string()
+                ->enum(['list_roles', 'list_permissions', 'role_permissions', 'permission_roles', 'user_permissions'])
                 ->description('The query action to perform.')
                 ->required(),
             'role' => $schema->string()->description('Role name. Required for "role_permissions" action.'),
