@@ -7,9 +7,12 @@ namespace Hristijans\SpatieAgentTools\Tests;
 use Hristijans\SpatieAgentTools\SpatieAgentToolsServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Activitylog\ActivitylogServiceProvider;
 use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 use Spatie\Permission\PermissionServiceProvider;
+use Spatie\Tags\TagsServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
 {
@@ -21,6 +24,7 @@ abstract class TestCase extends OrchestraTestCase
             ActivitylogServiceProvider::class,
             MediaLibraryServiceProvider::class,
             PermissionServiceProvider::class,
+            TagsServiceProvider::class,
             SpatieAgentToolsServiceProvider::class,
         ];
     }
@@ -54,6 +58,17 @@ abstract class TestCase extends OrchestraTestCase
             '--tag' => 'permission-migrations',
         ])->run();
 
+        $this->artisan('vendor:publish', [
+            '--provider' => TagsServiceProvider::class,
+            '--tag' => 'tags-migrations',
+        ])->run();
+
         $this->loadMigrationsFrom($this->app->databasePath('migrations'));
+
+        Schema::create('test_models', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->timestamps();
+        });
     }
 }
