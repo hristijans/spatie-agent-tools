@@ -13,6 +13,7 @@ use Spatie\Activitylog\ActivitylogServiceProvider;
 use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 use Spatie\Permission\PermissionServiceProvider;
 use Spatie\Tags\TagsServiceProvider;
+use Spatie\LaravelSettings\LaravelSettingsServiceProvider;
 use Spatie\Translatable\TranslatableServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
@@ -27,6 +28,7 @@ abstract class TestCase extends OrchestraTestCase
             PermissionServiceProvider::class,
             TagsServiceProvider::class,
             TranslatableServiceProvider::class,
+            LaravelSettingsServiceProvider::class,
             SpatieAgentToolsServiceProvider::class,
         ];
     }
@@ -41,6 +43,10 @@ abstract class TestCase extends OrchestraTestCase
         ]);
 
         $app['config']->set('permission.testing', true);
+
+        $app['config']->set('settings.settings', [
+            TestSettings::class,
+        ]);
     }
 
     protected function defineDatabaseMigrations(): void
@@ -71,6 +77,17 @@ abstract class TestCase extends OrchestraTestCase
             $table->id();
             $table->string('name');
             $table->timestamps();
+        });
+
+        Schema::create('settings', function (Blueprint $table) {
+            $table->id();
+            $table->string('group')->index();
+            $table->string('name');
+            $table->text('payload');
+            $table->boolean('locked')->default(false);
+            $table->timestamps();
+
+            $table->unique(['group', 'name']);
         });
 
         Schema::create('translatable_test_models', function (Blueprint $table) {
