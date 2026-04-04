@@ -40,6 +40,17 @@ Once registered, the agent can answer natural language questions like:
 - "What tags are on post 42?"
 - "Which posts are tagged with 'featured'?"
 
+## How Parameters Are Passed
+
+When the agent runs, the following happens internally:
+
+1. **Schema registration** — Laravel AI SDK calls the tool's `schema()` method, wraps the result in an `ObjectSchema`, and sends it to the AI provider (OpenAI, Anthropic, etc.) as part of the tool definition.
+2. **AI decides to call the tool** — Based on the user's natural language prompt (e.g. "What tags are on post 42?"), the AI model returns a tool call response containing a JSON object of arguments that match the schema (e.g. `{"action": "model_tags", "model_type": "App\\Models\\Post", "model_id": 42}`).
+3. **Request creation** — Laravel normalizes the returned arguments into an array and creates a `new Request($arguments)` instance.
+4. **Tool execution** — Laravel calls `handle(Request $request)` on the tool. Inside `handle()`, the parameters are accessed via `$request->toArray()` or array access like `$request['action']`.
+
+You never call the tool directly — the agent loop handles the entire cycle. The JSON examples below represent the arguments the AI model sends automatically.
+
 ## Parameters
 
 | Parameter | Type | Required | Description |
