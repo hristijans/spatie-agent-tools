@@ -13,6 +13,7 @@ use Spatie\Activitylog\ActivitylogServiceProvider;
 use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 use Spatie\Permission\PermissionServiceProvider;
 use Spatie\Tags\TagsServiceProvider;
+use Spatie\Translatable\TranslatableServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
 {
@@ -25,6 +26,7 @@ abstract class TestCase extends OrchestraTestCase
             MediaLibraryServiceProvider::class,
             PermissionServiceProvider::class,
             TagsServiceProvider::class,
+            TranslatableServiceProvider::class,
             SpatieAgentToolsServiceProvider::class,
         ];
     }
@@ -68,6 +70,13 @@ abstract class TestCase extends OrchestraTestCase
         Schema::create('test_models', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->timestamps();
+        });
+
+        Schema::create('translatable_test_models', function (Blueprint $table) {
+            $table->id();
+            $table->json('name');
+            $table->json('description')->nullable();
             $table->timestamps();
         });
     }
